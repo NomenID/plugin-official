@@ -16,6 +16,10 @@ class Controller
     /** 把一个配置好的 JSON 文件原样作为接口返回 */
     public function serve(string $file, string $route): void
     {
+        // 公开的发布信息，允许其它站点在浏览器里直接读取（后台的「用浏览器检查」）。
+        // 只读 GET，不涉及任何写操作。
+        header('Access-Control-Allow-Origin: *');
+
         $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $rateCheck = RateLimiter::check('official:' . $route . ':' . $ip, 60, 60);
         if (!$rateCheck['allowed']) {
