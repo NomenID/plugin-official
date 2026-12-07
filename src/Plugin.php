@@ -19,10 +19,15 @@ use Nomen\Src\Plugins;
  * {
  *   "base_path": "/official-api",
  *   "routes": {
- *     "releases/latest": "data/releases.json"
+ *     "releases/latest": "data/releases.json",
+ *     "install": {
+ *       "report": "data/install-reports",
+ *       "max_per_ip_per_month": 10
+ *     }
  *   }
  * }
  *
+ * 字符串路由原样返回站点根下的 JSON 文件；对象路由里的 report 收安装上报。
  * 发版流程只改 data/releases.json（或你配置的其它 JSON 文件），插件本身不用动。
  */
 class Plugin
@@ -35,15 +40,22 @@ class Plugin
         }
 
         [$base, $routes] = $config;
-        foreach ($routes as $route => $file) {
-            Plugins::route('GET', $base . '/' . $route, static function () use ($file, $route): void {
-                (new Controller())->serve($file, $route);
+        foreach ($routes as $route => $spec) {
+            if (isset($spec['file'])) {
+                Plugins::route('GET', $base . '/' . $route, static function () use ($spec, $route): void {
+                    (new Controller())->serve($spec['file'], $route);
+                });
+                continue;
+            }
+
+            Plugins::route('POST', $base . '/' . $route, static function () use ($spec): void {
+                (new Controller())->collect($spec['report'], $spec['max_per_ip_per_month']);
             });
         }
     }
 
     /**
-     * @return array{0: string, 1: array<string, string>}|null
+     * @return array{0: string, 1: array<string, array{file?: string, report?: string, max_per_ip_per_month?: int}>}|null
      */
     private static function config(): ?array
     {
@@ -60,16 +72,42 @@ class Plugin
         $base = '/' . trim($base, '/');
 
         $routes = [];
-        foreach ((array)($config['routes'] ?? []) as $route => $file) {
+        foreach ((array)($config['routes'] ?? []) as $route => $spec) {
             $route = trim(str_replace('\\', '/', (string)$route), '/');
-            $file = trim((string)$file);
             if ($route === '' || preg_match('#(^|/)\.\.?(/|$)#', $route) === 1
-                || preg_match('/^[a-z0-9._\/-]+$/i', $route) !== 1
-                || $file === '') {
+                || preg_match('/^[a-z0-9._\/-]+$/i', $route) !== 1) {
                 error_log('[official] 忽略不合法的接口配置: ' . $route);
                 continue;
             }
-            $routes[$route] = $file;
+
+            if (is_string($spec)) {
+                $file = trim($spec);
+                if ($file === '') {
+                    error_log('[official] 忽略不合法的接口配置: ' . $route);
+                    continue;
+                }
+                $routes[$route] = ['file' => $file];
+                continue;
+            }
+
+            if (!is_array($spec)) {
+                error_log('[official] 忽略不合法的接口配置: ' . $route);
+                continue;
+            }
+
+            $report = trim(str_replace('\\', '/', (string)($spec['report'] ?? '')), '/');
+            if ($report === '' || str_starts_with($report, '/')
+                || preg_match('#(^|/)\.\.?(/|$)#', $report) === 1
+                || preg_match('/^[a-z0-9._\/-]+$/i', $report) !== 1) {
+                error_log('[official] 忽略不合法的上报目录: ' . $route);
+                continue;
+            }
+
+            $max = (int)($spec['max_per_ip_per_month'] ?? 10);
+            $routes[$route] = [
+                'report'               => $report,
+                'max_per_ip_per_month' => max(1, min(1000, $max)),
+            ];
         }
 
         return $routes === [] ? null : [$base, $routes];

@@ -1,7 +1,7 @@
 {
     "name": "Official release feed",
     "version": "1.0.0",
-    "description": "Publishes /official-api/releases/latest from data/releases.json. Only the official Nomen site needs this plugin.",
+    "description": "Publishes the release feed and receives one-time install reports from Nomen sites. Only the official Nomen site needs this plugin.",
     "license": "Apache-2.0",
     "author": [
         "Yunyun (Wang Yaoze)"

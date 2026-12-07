@@ -1,6 +1,10 @@
 {
     "base_path": "/official-api",
     "routes": {
-        "releases/latest": "data/releases.json"
+        "releases/latest": "data/releases.json",
+        "install": {
+            "report": "data/install-reports",
+            "max_per_ip_per_month": 10
+        }
     }
 }
