@@ -55,7 +55,7 @@ Nomen 核心在安装完成时向 `/official-api/install` 发一次：
 `.limits/<YYYY-MM>/<sha256(ip)>` 里的小文件。客户端 IP 优先取 `CF-Connecting-IP`
 等转发头，官方站走 Cloudflare；源站不要直接暴露。
 
-站点侧想关闭上报，把核心的 `config/install-report.php` 里 `enabled` 设为 `false`，
+站点侧想关闭上报，把核心的 `config/report.php` 里 `enabled` 设为 `false`，
 或者把 `endpoint` 留空。
 
 ## 发版流程
